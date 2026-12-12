@@ -15,7 +15,7 @@
   сервис.
 - 5.3 `api/v1/tasks.py`. `GET` и `POST /api/v1/tasks`,
   `PATCH` и `DELETE /api/v1/tasks/{id}`, все требуют входа.
-- 5.4 `tests/api/test_tasks.py`, 26 тестов API с двумя пользователями.
+- 5.4 `tests/api/test_tasks.py`, 23 теста API с двумя пользователями.
 
 ## Проверки
 
