@@ -3,7 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,10 @@ class Environment(StrEnum):
     TEST = "test"
     PRODUCTION = "production"
 
+
+# Ключ для локального запуска и тестов. В продакшене запуск с ним запрещён.
+DEV_JWT_SECRET = "dev-only-secret-change-me-in-production-0123456789"  # noqa: S105
+JWT_SECRET_MIN_LENGTH = 32
 
 _ASYNC_DRIVER_SCHEME = "postgresql+asyncpg://"
 _PLAIN_SCHEMES = ("postgres://", "postgresql://")
@@ -31,6 +35,11 @@ class Settings(BaseSettings):
         api_prefix: Общий префикс всех эндпоинтов API.
         database_url: Строка подключения к PostgreSQL.
         database_echo: Выводить ли SQL-запросы в лог.
+        jwt_secret: Секрет для подписи токенов, не короче 32 символов.
+        jwt_algorithm: Алгоритм подписи JWT.
+        jwt_ttl_days: Срок жизни сессии в днях.
+        auth_cookie_name: Имя cookie с токеном.
+        cookie_secure: Ставить ли cookie флаг ``Secure`` (только HTTPS).
     """
 
     model_config = SettingsConfigDict(
@@ -44,6 +53,11 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     database_url: str = "postgresql+asyncpg://todo:todo@localhost:5432/todo"
     database_echo: bool = False
+    jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
+    jwt_algorithm: str = "HS256"
+    jwt_ttl_days: int = 7
+    auth_cookie_name: str = "access_token"
+    cookie_secure: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -63,6 +77,26 @@ class Settings(BaseSettings):
             if value.startswith(scheme):
                 return _ASYNC_DRIVER_SCHEME + value.removeprefix(scheme)
         return value
+
+    @model_validator(mode="after")
+    def check_jwt_secret(self) -> "Settings":
+        """Не дать запустить продакшен со слабым или учебным секретом.
+
+        Returns:
+            Проверенные настройки.
+
+        Raises:
+            ValueError: Если секрет короче 32 символов или в продакшене
+                используется ключ для разработки.
+        """
+        secret = self.jwt_secret.get_secret_value()
+        if len(secret) < JWT_SECRET_MIN_LENGTH:
+            msg = f"JWT_SECRET должен быть не короче {JWT_SECRET_MIN_LENGTH} символов"
+            raise ValueError(msg)
+        if self.environment is Environment.PRODUCTION and secret == DEV_JWT_SECRET:
+            msg = "В продакшене нужно задать собственный JWT_SECRET"
+            raise ValueError(msg)
+        return self
 
 
 @lru_cache
