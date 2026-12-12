@@ -1,0 +1,41 @@
+# Blueprint для Render: веб-сервис из Dockerfile и бесплатная база PostgreSQL.
+# Справка по формату: https://render.com/docs/blueprint-spec
+# Развёртывание: Render → New → Blueprint → выбрать этот репозиторий.
+
+services:
+  - type: web
+    name: todo-app
+    runtime: docker
+    plan: free
+    # Ближайший к России регион Render.
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Новый коммит выкатывается только после зелёного CI.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # Render отдаёт сайт по HTTPS, поэтому cookie получает флаг Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      # Render сам сгенерирует случайный секрет при первом развёртывании.
+      - key: JWT_SECRET
+        generateValue: true
+      # Адрес вида postgres://..., приложение само переводит его на asyncpg.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: todo-db
+          property: connectionString
+
+databases:
+  - name: todo-db
+    plan: free
+    region: frankfurt
+    databaseName: todo
+    user: todo
+    postgresMajorVersion: "16"
+    # Пустой список закрывает доступ к базе из интернета, остаётся
+    # только внутренняя сеть Render, через которую ходит сервис.
+    ipAllowList: []
