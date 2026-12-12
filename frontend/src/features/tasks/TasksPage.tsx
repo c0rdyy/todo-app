@@ -63,7 +63,12 @@ export function TasksPage() {
           <p>Добавьте первую задачу в поле выше</p>
         </div>
       ) : (
-        <TaskList tasks={tasks.data} onToggle={actions.toggle} onRemove={actions.remove} />
+        <TaskList
+          tasks={tasks.data}
+          onToggle={actions.toggle}
+          onRename={actions.rename}
+          onRemove={actions.remove}
+        />
       )}
     </>
   )

@@ -29,7 +29,6 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  cursor: pointer;
   transition: color var(--transition-fast);
 }
 
@@ -38,9 +37,43 @@
   text-decoration: line-through;
 }
 
-.remove {
-  display: grid;
+.title {
+  cursor: text;
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-1)) 0;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.editor[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.actions {
+  display: flex;
   flex-shrink: 0;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.item:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+
+.action {
+  display: grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
@@ -49,24 +82,21 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  opacity: 0;
-  transition: opacity var(--transition-fast), color var(--transition-fast),
-    background var(--transition-fast);
+  transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.item:hover .remove,
-.remove:focus-visible {
-  opacity: 1;
+.action:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-muted);
 }
 
 .remove:hover {
   color: var(--color-danger);
-  background: var(--color-surface-muted);
 }
 
-/* На сенсорных экранах наведения нет, поэтому кнопка видна всегда. */
+/* На сенсорных экранах наведения нет, поэтому кнопки видны всегда. */
 @media (hover: none) {
-  .remove {
+  .actions {
     opacity: 1;
   }
 }
