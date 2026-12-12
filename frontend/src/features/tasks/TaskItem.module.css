@@ -1,0 +1,72 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  transition: background var(--transition-fast), opacity var(--transition-fast);
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+.item[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.item[data-completed='true'] .title {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.remove {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.item:hover .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.remove:hover {
+  color: var(--color-danger);
+  background: var(--color-surface-muted);
+}
+
+/* На сенсорных экранах наведения нет, поэтому кнопка видна всегда. */
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}
