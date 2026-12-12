@@ -1,0 +1,72 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.counter {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.filter {
+  padding: var(--space-1) var(--space-3);
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: inherit;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.filter:hover {
+  color: var(--color-text);
+}
+
+.filter[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Ячейка остаётся в сетке и без кнопки, чтобы фильтры не сдвигались. */
+.clearSlot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.clear {
+  padding: var(--space-1) var(--space-2);
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: inherit;
+}
+
+.clear:hover {
+  color: var(--color-danger);
+}
+
+@media (max-width: 560px) {
+  .toolbar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .filters {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+}
