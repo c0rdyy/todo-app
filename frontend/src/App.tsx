@@ -1,11 +1,25 @@
-import styles from './App.module.css'
+import { Navigate, Route, Routes } from 'react-router'
 
-/** Корневой компонент. Маршруты и экраны появятся в следующих шагах. */
+import { AppLayout } from './components/AppLayout'
+import { LoginPage } from './features/auth/LoginPage'
+import { RegisterPage } from './features/auth/RegisterPage'
+import { GuestOnly, RequireAuth } from './features/auth/RequireAuth'
+import { TasksPage } from './features/tasks/TasksPage'
+
+/** Маршруты приложения. Провайдеры подключаются в `main.tsx`. */
 export function App() {
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Список задач</h1>
-      <div className={styles.card}>Скоро здесь будут ваши задачи</div>
-    </main>
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<TasksPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
