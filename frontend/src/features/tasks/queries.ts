@@ -115,6 +115,17 @@ export function useTaskMutations({ onError }: Options) {
     onSettled: settle,
   })
 
+  const clearCompleted = useMutation({
+    mutationKey: tasksKey,
+    mutationFn: () => tasksApi.clearCompleted(),
+    onMutate: () => applyOptimistic(queryClient, (tasks) => tasks.filter((task) => !task.is_completed)),
+    onError: (error, _variables, context) => {
+      rollback(queryClient, context)
+      onError(error)
+    },
+    onSettled: settle,
+  })
+
   return {
     create: (title: string) => {
       create.mutate(title)
@@ -122,8 +133,14 @@ export function useTaskMutations({ onError }: Options) {
     toggle: (task: Task) => {
       update.mutate({ id: task.id, patch: { is_completed: !task.is_completed } })
     },
+    rename: (task: Task, title: string) => {
+      update.mutate({ id: task.id, patch: { title: title.trim() } })
+    },
     remove: (task: Task) => {
       remove.mutate(task.id)
+    },
+    clearCompleted: () => {
+      clearCompleted.mutate()
     },
   }
 }
