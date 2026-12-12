@@ -126,6 +126,27 @@ export function useTaskMutations({ onError }: Options) {
     onSettled: settle,
   })
 
+  const reorder = useMutation({
+    mutationKey: tasksKey,
+    mutationFn: (taskIds: number[]) => tasksApi.reorder(taskIds),
+    onMutate: (taskIds) =>
+      applyOptimistic(queryClient, (tasks) => {
+        const byId = new Map(tasks.map((task) => [task.id, task]))
+        return taskIds.flatMap((id, position) => {
+          const task = byId.get(id)
+          return task ? [{ ...task, position }] : []
+        })
+      }),
+    onSuccess: (tasks) => {
+      queryClient.setQueryData<Task[]>(tasksKey, tasks)
+    },
+    onError: (error, _taskIds, context) => {
+      rollback(queryClient, context)
+      onError(error)
+    },
+    onSettled: settle,
+  })
+
   return {
     create: (title: string) => {
       create.mutate(title)
@@ -141,6 +162,10 @@ export function useTaskMutations({ onError }: Options) {
     },
     clearCompleted: () => {
       clearCompleted.mutate()
+    },
+    /** Сохранить новый порядок. Передаётся полный список id, как требует API. */
+    reorder: (taskIds: number[]) => {
+      reorder.mutate(taskIds)
     },
   }
 }
