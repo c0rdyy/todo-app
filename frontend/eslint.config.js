@@ -29,6 +29,11 @@ export default tseslint.config(
     },
   },
   {
+    // Тестовые помощники не участвуют в горячей перезагрузке.
+    files: ['src/test/**', '**/*.test.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['*.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
