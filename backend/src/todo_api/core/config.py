@@ -49,6 +49,9 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # Ошибка настроек печатается в лог при старте. Без этого флага в неё
+        # попали бы значения переменных, например пароль из DATABASE_URL.
+        hide_input_in_errors=True,
     )
 
     app_name: str = "Список задач"
