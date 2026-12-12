@@ -1,4 +1,5 @@
-# Локальное окружение. Сервис приложения добавляется на шаге 12.
+# Локальный запуск всего сайта: docker compose up --build
+# Сайт откроется на http://localhost:8000
 services:
   db:
     image: postgres:16-alpine
@@ -17,6 +18,20 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  app:
+    build: .
+    image: todo-app
+    environment:
+      DATABASE_URL: postgresql+asyncpg://todo:todo@db:5432/todo
+      ENVIRONMENT: local
+      # Локально сайт открывается по http, поэтому cookie без флага Secure.
+      COOKIE_SECURE: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres-data:

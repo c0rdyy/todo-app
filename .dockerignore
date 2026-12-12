@@ -1,0 +1,15 @@
+# В контекст сборки попадает только то, что нужно для образа.
+**/.git
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/*.tsbuildinfo
+**/coverage
+**/.env
+**/.env.*
+docs
+.github
