@@ -14,7 +14,9 @@ services:
       # Создаёт отдельную базу todo_test для автотестов.
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      # Проверка по TCP: во время первичной инициализации PostgreSQL слушает
+      # только сокет, и проверка через сокет срабатывала бы слишком рано.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U todo -d todo"]
       interval: 2s
       timeout: 3s
       retries: 15
