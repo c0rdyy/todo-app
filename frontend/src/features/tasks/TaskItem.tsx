@@ -1,5 +1,7 @@
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 
 import type { Task } from '../../api'
 import { isTemporary } from './queries'
@@ -10,6 +12,7 @@ const TITLE_MAX_LENGTH = 500
 
 interface Props {
   task: Task
+  sortable: boolean
   onToggle: (task: Task) => void
   onRename: (task: Task, title: string) => void
   onRemove: (task: Task) => void
@@ -31,6 +34,7 @@ function Icon({ path }: { path: string }) {
 }
 
 const TRASH = 'M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3'
+const GRIP = 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01'
 const PENCIL = 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4'
 
 interface EditorProps {
@@ -101,10 +105,27 @@ function TitleEditor({ title, onSave, onCancel }: EditorProps) {
 }
 
 /** Строка списка: чекбокс выполнения, текст с редактированием и удаление. */
-export function TaskItem({ task, onToggle, onRename, onRemove }: Props) {
+export function TaskItem({ task, sortable, onToggle, onRename, onRemove }: Props) {
   // Пока сервер не вернул id, менять задачу нельзя: запросу некуда идти.
   const pending = isTemporary(task)
   const [editing, setEditing] = useState(false)
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: task.id,
+    disabled: !sortable || editing,
+    attributes: { roleDescription: 'перемещаемая задача' },
+  })
+  const dragStyle: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  }
   const editButton = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(false)
 
@@ -121,11 +142,30 @@ export function TaskItem({ task, onToggle, onRename, onRemove }: Props) {
 
   return (
     <li
+      ref={setNodeRef}
+      style={dragStyle}
       className={styles.item}
       data-completed={task.is_completed}
       data-editing={editing || undefined}
+      data-dragging={isDragging || undefined}
       aria-busy={pending || undefined}
     >
+      {sortable && (
+        // Перетаскивание начинается только с ручки, поэтому клики по
+        // чекбоксу, тексту и кнопкам работают как обычно.
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          className={styles.handle}
+          disabled={editing}
+          title="Перетащите, чтобы изменить порядок"
+          {...attributes}
+          {...listeners}
+          aria-label={`Переместить задачу «${task.title}»`}
+        >
+          <Icon path={GRIP} />
+        </button>
+      )}
       <input
         className={styles.checkbox}
         type="checkbox"

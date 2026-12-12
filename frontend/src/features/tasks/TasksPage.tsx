@@ -5,7 +5,7 @@ import type { Task } from '../../api'
 import { applyFilter, FILTER_PARAM, parseFilter } from './filters'
 import type { TaskFilter } from './filters'
 import { NewTaskForm } from './NewTaskForm'
-import { useTaskMutations, useTasks } from './queries'
+import { isTemporary, useTaskMutations, useTasks } from './queries'
 import { TaskList } from './TaskList'
 import styles from './TasksPage.module.css'
 import { TasksToolbar } from './TasksToolbar'
@@ -118,6 +118,11 @@ function TasksView({ tasks, filter, onFilterChange, actions }: ViewProps) {
       ) : (
         <TaskList
           tasks={visible}
+          // В фильтрах видна только часть задач, и перестановка среди них
+          // перепутала бы порядок скрытых. Несохранённые задачи серверу ещё
+          // неизвестны, поэтому их наличие тоже выключает перестановку.
+          sortable={filter === 'all' && !tasks.some(isTemporary)}
+          onReorder={actions.reorder}
           onToggle={actions.toggle}
           onRename={actions.rename}
           onRemove={actions.remove}

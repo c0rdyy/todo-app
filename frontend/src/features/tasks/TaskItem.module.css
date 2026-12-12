@@ -12,6 +12,44 @@
   border-bottom: none;
 }
 
+.item[data-dragging='true'] {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-card);
+  opacity: 0.9;
+}
+
+.handle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.5rem;
+  height: 2rem;
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  /* Без этого на телефоне жест прокручивал бы страницу вместо перетаскивания. */
+  touch-action: none;
+}
+
+.handle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+.handle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.item[data-dragging='true'] .handle {
+  cursor: grabbing;
+}
+
 .item[aria-busy='true'] {
   opacity: 0.6;
 }

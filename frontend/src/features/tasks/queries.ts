@@ -137,9 +137,6 @@ export function useTaskMutations({ onError }: Options) {
           return task ? [{ ...task, position }] : []
         })
       }),
-    onSuccess: (tasks) => {
-      queryClient.setQueryData<Task[]>(tasksKey, tasks)
-    },
     onError: (error, _taskIds, context) => {
       rollback(queryClient, context)
       onError(error)
