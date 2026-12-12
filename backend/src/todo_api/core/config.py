@@ -38,7 +38,6 @@ class Settings(BaseSettings):
         jwt_secret: Секрет для подписи токенов, не короче 32 символов.
         jwt_algorithm: Алгоритм подписи JWT.
         jwt_ttl_days: Срок жизни сессии в днях.
-        auth_cookie_name: Имя cookie с токеном.
         cookie_secure: Ставить ли cookie флаг ``Secure`` (только HTTPS).
     """
 
@@ -56,7 +55,6 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
     jwt_algorithm: str = "HS256"
     jwt_ttl_days: int = 7
-    auth_cookie_name: str = "access_token"
     cookie_secure: bool = False
 
     @field_validator("database_url")

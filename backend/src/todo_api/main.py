@@ -12,6 +12,7 @@ from todo_api import __version__
 from todo_api.api.errors import register_exception_handlers
 from todo_api.api.router import api_router
 from todo_api.core.config import Settings, get_settings
+from todo_api.core.security import PasswordHasher
 from todo_api.db.session import create_engine, create_session_factory
 
 
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.password_hasher = PasswordHasher()
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)
     return app

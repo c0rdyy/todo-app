@@ -9,6 +9,10 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 
 from todo_api.core.exceptions import AuthenticationError
 
+# Имя cookie с токеном сессии. Константа, а не настройка: её же использует
+# схема безопасности OpenAPI, которая создаётся при импорте.
+AUTH_COOKIE_NAME = "access_token"
+
 
 class PasswordHasher:
     """Хеширование и проверка паролей алгоритмом Argon2id."""
