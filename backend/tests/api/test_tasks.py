@@ -188,3 +188,102 @@ async def test_tasks_require_login(
 
     assert response.status_code == 401
     assert error_code(response) == "not_authenticated"
+
+
+async def complete(client: AsyncClient, task_id: int) -> None:
+    response = await client.patch(f"{TASKS_URL}/{task_id}", json={"is_completed": True})
+    assert response.status_code == 200
+
+
+async def titles(client: AsyncClient) -> list[str]:
+    return [t["title"] for t in (await client.get(TASKS_URL)).json()]
+
+
+async def test_clear_completed_deletes_only_own_done_tasks(
+    owner: AsyncClient, stranger: AsyncClient
+) -> None:
+    done = await create(owner, "Сделано")
+    await create(owner, "В работе")
+    foreign = await create(stranger, "Чужая сделанная")
+    await complete(owner, done["id"])
+    await complete(stranger, foreign["id"])
+
+    response = await owner.delete(f"{TASKS_URL}/completed")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted_count": 1}
+    assert await titles(owner) == ["В работе"]
+    assert await titles(stranger) == ["Чужая сделанная"]
+
+
+async def test_clear_completed_with_nothing_to_delete(owner: AsyncClient) -> None:
+    await create(owner, "В работе")
+
+    response = await owner.delete(f"{TASKS_URL}/completed")
+
+    assert response.json() == {"deleted_count": 0}
+
+
+async def test_reorder_saves_new_order(owner: AsyncClient) -> None:
+    a, b, c = [await create(owner, title) for title in "ABC"]
+
+    response = await owner.put(f"{TASKS_URL}/order", json={"task_ids": [c["id"], a["id"], b["id"]]})
+
+    assert response.status_code == 200
+    assert [(t["title"], t["position"]) for t in response.json()] == [
+        ("C", 0),
+        ("A", 1),
+        ("B", 2),
+    ]
+    assert await titles(owner) == ["C", "A", "B"]
+
+
+async def test_new_task_goes_after_reordered_ones(owner: AsyncClient) -> None:
+    a, b = [await create(owner, title) for title in "AB"]
+    await owner.put(f"{TASKS_URL}/order", json={"task_ids": [b["id"], a["id"]]})
+
+    await create(owner, "C")
+
+    assert await titles(owner) == ["B", "A", "C"]
+
+
+@pytest.mark.parametrize(
+    "case", ["missing", "duplicate", "unknown", "foreign"], ids=lambda case: case
+)
+async def test_reorder_rejects_mismatched_ids(
+    owner: AsyncClient, stranger: AsyncClient, case: str
+) -> None:
+    a, b = [await create(owner, title) for title in "AB"]
+    foreign = await create(stranger, "Чужая")
+    task_ids = {
+        "missing": [b["id"]],
+        "duplicate": [b["id"], a["id"], a["id"]],
+        "unknown": [b["id"], a["id"], 999999],
+        "foreign": [b["id"], a["id"], foreign["id"]],
+    }[case]
+
+    response = await owner.put(f"{TASKS_URL}/order", json={"task_ids": task_ids})
+
+    assert response.status_code == 422
+    assert error_code(response) == "task_order_mismatch"
+    assert await titles(owner) == ["A", "B"]
+    assert await titles(stranger) == ["Чужая"]
+
+
+async def test_reorder_rejects_malformed_body(owner: AsyncClient) -> None:
+    response = await owner.put(f"{TASKS_URL}/order", json={"task_ids": ["x"]})
+
+    assert response.status_code == 422
+    assert error_code(response) == "validation_error"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "json"),
+    [("DELETE", "/completed", None), ("PUT", "/order", {"task_ids": []})],
+)
+async def test_bulk_endpoints_require_login(
+    client: AsyncClient, method: str, path: str, json: dict[str, Any] | None
+) -> None:
+    response = await client.request(method, f"{TASKS_URL}{path}", json=json)
+
+    assert response.status_code == 401

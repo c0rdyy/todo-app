@@ -58,3 +58,18 @@ class TaskRead(BaseModel):
     position: int
     created_at: datetime
     updated_at: datetime
+
+
+class TaskOrderUpdate(BaseModel):
+    """Новый порядок задач."""
+
+    task_ids: list[int] = Field(
+        description="Идентификаторы всех задач пользователя в новом порядке",
+        examples=[[3, 1, 2]],
+    )
+
+
+class DeletedCount(BaseModel):
+    """Результат массового удаления."""
+
+    deleted_count: int = Field(ge=0, examples=[2])

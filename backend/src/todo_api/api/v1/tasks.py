@@ -8,7 +8,13 @@ from fastapi import APIRouter, status
 
 from todo_api.api.deps import CurrentUserDep, TaskServiceDep
 from todo_api.api.errors import error_responses
-from todo_api.schemas.task import TaskCreate, TaskRead, TaskUpdate
+from todo_api.schemas.task import (
+    DeletedCount,
+    TaskCreate,
+    TaskOrderUpdate,
+    TaskRead,
+    TaskUpdate,
+)
 
 router = APIRouter(prefix="/tasks", tags=["Задачи"], responses=error_responses(401))
 
@@ -49,6 +55,43 @@ async def create_task(payload: TaskCreate, user: CurrentUserDep, tasks: TaskServ
     """
     task = await tasks.create_task(user.id, payload.title)
     return TaskRead.model_validate(task)
+
+
+# Эндпоинты с постоянным путём объявлены раньше эндпоинтов с ``{task_id}``:
+# иначе ``DELETE /tasks/completed`` попал бы в ``DELETE /tasks/{task_id}``
+# и получил 422 за нечисловой идентификатор.
+
+
+@router.delete("/completed", summary="Удалить выполненные")
+async def clear_completed(user: CurrentUserDep, tasks: TaskServiceDep) -> DeletedCount:
+    """Удалить все выполненные задачи пользователя.
+
+    Args:
+        user: Текущий пользователь.
+        tasks: Сервис задач.
+
+    Returns:
+        Число удалённых задач.
+    """
+    return DeletedCount(deleted_count=await tasks.clear_completed(user.id))
+
+
+@router.put("/order", summary="Изменить порядок", responses=error_responses(422))
+async def reorder_tasks(
+    payload: TaskOrderUpdate, user: CurrentUserDep, tasks: TaskServiceDep
+) -> list[TaskRead]:
+    """Сохранить новый порядок задач после перетаскивания.
+
+    Args:
+        payload: Идентификаторы всех задач в новом порядке.
+        user: Текущий пользователь.
+        tasks: Сервис задач.
+
+    Returns:
+        Задачи в новом порядке.
+    """
+    ordered = await tasks.reorder(user.id, payload.task_ids)
+    return [TaskRead.model_validate(task) for task in ordered]
 
 
 @router.patch("/{task_id}", summary="Изменить задачу", responses=error_responses(404, 422))
