@@ -26,6 +26,18 @@ class InvalidTaskTitleError(DomainValidationError):
     default_message = f"Текст задачи должен быть от 1 до {TITLE_MAX_LENGTH} символов"
 
 
+class TaskOrderMismatchError(DomainValidationError):
+    """Новый порядок не совпадает с текущим набором задач.
+
+    Бывает, если в списке есть чужие, несуществующие или повторяющиеся
+    идентификаторы, или если какой-то задачи в нём не хватает. Чаще всего
+    это значит, что список на клиенте устарел.
+    """
+
+    code = "task_order_mismatch"
+    default_message = "Список задач изменился, обновите страницу"
+
+
 class TaskStore(Protocol):
     """Хранилище задач, которое нужно сервису.
 
@@ -56,6 +68,14 @@ class TaskStore(Protocol):
 
     async def delete(self, task: Task) -> None:
         """Удалить задачу."""
+        ...
+
+    async def save_all(self, tasks: Sequence[Task]) -> None:
+        """Записать изменения нескольких задач."""
+        ...
+
+    async def delete_completed(self, user_id: int) -> int:
+        """Удалить выполненные задачи и вернуть их число."""
         ...
 
 
@@ -188,6 +208,48 @@ class TaskService:
         task = await self._get_own(user_id, task_id)
         await self._tasks.delete(task)
         await self._uow.commit()
+
+    async def clear_completed(self, user_id: int) -> int:
+        """Удалить все выполненные задачи пользователя.
+
+        Args:
+            user_id: Владелец задач.
+
+        Returns:
+            Число удалённых задач, 0 если удалять было нечего.
+        """
+        deleted = await self._tasks.delete_completed(user_id)
+        await self._uow.commit()
+        return deleted
+
+    async def reorder(self, user_id: int, task_ids: Sequence[int]) -> Sequence[Task]:
+        """Расставить задачи в заданном порядке.
+
+        Клиент присылает идентификаторы всех своих задач в новом порядке,
+        сервер проставляет позиции 0…n−1 в одной транзакции. Частичный
+        список не принимается: так устаревший клиент не перепутает порядок
+        задач, о которых он не знает.
+
+        Args:
+            user_id: Владелец задач.
+            task_ids: Идентификаторы всех задач пользователя в новом порядке.
+
+        Returns:
+            Задачи в новом порядке.
+
+        Raises:
+            TaskOrderMismatchError: Если набор идентификаторов не совпадает
+                с задачами пользователя или в нём есть повторы.
+        """
+        tasks = {task.id: task for task in await self._tasks.list_for_user(user_id)}
+        if len(task_ids) != len(set(task_ids)) or set(task_ids) != tasks.keys():
+            raise TaskOrderMismatchError
+        ordered = [tasks[task_id] for task_id in task_ids]
+        for position, task in enumerate(ordered):
+            task.position = position
+        await self._tasks.save_all(ordered)
+        await self._uow.commit()
+        return ordered
 
     async def _get_own(self, user_id: int, task_id: int) -> Task:
         task = await self._tasks.get_for_user(task_id, user_id)

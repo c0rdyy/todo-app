@@ -41,6 +41,16 @@ class InMemoryTaskStore:
     async def delete(self, task: Task) -> None:
         del self.tasks[task.id]
 
+    async def save_all(self, tasks: Sequence[Task]) -> None:
+        for task in tasks:
+            await self.save(task)
+
+    async def delete_completed(self, user_id: int) -> int:
+        done = [t.id for t in self.tasks.values() if t.user_id == user_id and t.is_completed]
+        for task_id in done:
+            del self.tasks[task_id]
+        return len(done)
+
 
 class FakeUnitOfWork:
     """Считает вызовы ``commit``, чтобы тесты видели фиксацию транзакции."""

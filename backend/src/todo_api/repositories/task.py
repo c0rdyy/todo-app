@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from todo_api.models import Task
@@ -101,3 +101,29 @@ class TaskRepository:
         """
         await self._session.delete(task)
         await self._session.flush()
+
+    async def save_all(self, tasks: Sequence[Task]) -> None:
+        """Записать изменения нескольких задач одной транзакцией.
+
+        Args:
+            tasks: Изменённые задачи.
+        """
+        await self._session.flush()
+        for task in tasks:
+            await self._session.refresh(task)
+
+    async def delete_completed(self, user_id: int) -> int:
+        """Удалить все выполненные задачи пользователя одним запросом.
+
+        Args:
+            user_id: Владелец задач.
+
+        Returns:
+            Число удалённых задач.
+        """
+        result = await self._session.scalars(
+            delete(Task)
+            .where(Task.user_id == user_id, Task.is_completed.is_(True))
+            .returning(Task.id)
+        )
+        return len(result.all())

@@ -1,11 +1,14 @@
 """Юнит-тесты сервиса задач без базы данных."""
 
+from collections.abc import Callable
+
 import pytest
 
 from tests.fakes.tasks import FakeUnitOfWork, InMemoryTaskStore
 from todo_api.services.task import (
     InvalidTaskTitleError,
     TaskNotFoundError,
+    TaskOrderMismatchError,
     TaskService,
     normalize_title,
 )
@@ -112,3 +115,58 @@ async def test_foreign_and_missing_tasks_are_not_found(
                 await service.delete_task(user_id, task_id)
 
     assert store.tasks[task.id].is_completed is False
+
+
+async def test_clear_completed_removes_only_own_done_tasks(
+    service: TaskService, store: InMemoryTaskStore
+) -> None:
+    done = await service.create_task(OWNER, "Сделано")
+    active = await service.create_task(OWNER, "В работе")
+    foreign = await service.create_task(STRANGER, "Чужая сделанная")
+    await service.update_task(OWNER, done.id, is_completed=True)
+    await service.update_task(STRANGER, foreign.id, is_completed=True)
+
+    assert await service.clear_completed(OWNER) == 1
+    assert set(store.tasks) == {active.id, foreign.id}
+    assert await service.clear_completed(OWNER) == 0
+
+
+async def test_reorder_sets_positions_from_zero(service: TaskService) -> None:
+    a = await service.create_task(OWNER, "A")
+    b = await service.create_task(OWNER, "B")
+    c = await service.create_task(OWNER, "C")
+
+    ordered = await service.reorder(OWNER, [c.id, a.id, b.id])
+
+    assert [(t.title, t.position) for t in ordered] == [("C", 0), ("A", 1), ("B", 2)]
+    assert [t.title for t in await service.list_tasks(OWNER)] == ["C", "A", "B"]
+
+
+async def test_reorder_of_empty_list_is_allowed(service: TaskService) -> None:
+    assert await service.reorder(OWNER, []) == []
+
+
+@pytest.mark.parametrize(
+    "make_ids",
+    [
+        lambda a, b, f: [a],
+        lambda a, b, f: [a, b, b],
+        lambda a, b, f: [a, b, 999],
+        lambda a, b, f: [a, b, f],
+        lambda a, b, f: [b, a, a],
+    ],
+    ids=["missing", "duplicate", "unknown", "foreign", "duplicate-instead-of-missing"],
+)
+async def test_reorder_rejects_mismatched_ids(
+    service: TaskService, uow: FakeUnitOfWork, make_ids: Callable[[int, int, int], list[int]]
+) -> None:
+    a = await service.create_task(OWNER, "A")
+    b = await service.create_task(OWNER, "B")
+    foreign = await service.create_task(STRANGER, "Чужая")
+    commits_before = uow.commits
+
+    with pytest.raises(TaskOrderMismatchError):
+        await service.reorder(OWNER, make_ids(a.id, b.id, foreign.id))
+
+    assert uow.commits == commits_before
+    assert [t.position for t in await service.list_tasks(OWNER)] == [0, 1]

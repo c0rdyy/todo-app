@@ -90,3 +90,32 @@ async def test_delete_removes_task(db_session: AsyncSession, repo: TaskRepositor
     await repo.delete(task)
 
     assert await repo.list_for_user(user.id) == []
+
+
+async def test_delete_completed_counts_only_own_done_tasks(
+    db_session: AsyncSession, repo: TaskRepository
+) -> None:
+    owner = await make_user(db_session, "owner@example.com")
+    other = await make_user(db_session, "other@example.com")
+    await repo.add(Task(user_id=owner.id, title="Сделано 1", position=0, is_completed=True))
+    await repo.add(Task(user_id=owner.id, title="Сделано 2", position=1, is_completed=True))
+    await repo.add(Task(user_id=owner.id, title="В работе", position=2))
+    await repo.add(Task(user_id=other.id, title="Чужая", position=0, is_completed=True))
+
+    assert await repo.delete_completed(owner.id) == 2
+    assert [t.title for t in await repo.list_for_user(owner.id)] == ["В работе"]
+    assert len(await repo.list_for_user(other.id)) == 1
+
+
+async def test_save_all_writes_new_positions(
+    db_session: AsyncSession, repo: TaskRepository
+) -> None:
+    user = await make_user(db_session, "a@example.com")
+    first = await repo.add(Task(user_id=user.id, title="Первая", position=0))
+    second = await repo.add(Task(user_id=user.id, title="Вторая", position=1))
+
+    first.position, second.position = 1, 0
+    await repo.save_all([first, second])
+    db_session.expunge_all()
+
+    assert [t.title for t in await repo.list_for_user(user.id)] == ["Вторая", "Первая"]
