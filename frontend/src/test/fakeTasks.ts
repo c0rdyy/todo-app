@@ -40,6 +40,17 @@ export function createTasksBackend(initialTitles: string[] = [], completedTitles
       const { title } = request.body as { title: string }
       return json(201, add(title.trim()))
     },
+    'PUT /tasks/order': (request) => {
+      const { task_ids: ids } = request.body as { task_ids: number[] }
+      const current = tasks.map((task) => task.id)
+      const same = ids.length === current.length && [...ids].sort().join() === [...current].sort().join()
+      if (!same) return apiError(409, 'task_order_mismatch', 'Список задач изменился, обновите страницу')
+      tasks.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      tasks.forEach((task, position) => {
+        task.position = position
+      })
+      return json(200, tasks.map((task) => ({ ...task })))
+    },
     'DELETE /tasks/completed': () => {
       const completed = tasks.filter((task) => task.is_completed)
       for (const task of completed) tasks.splice(tasks.indexOf(task), 1)
