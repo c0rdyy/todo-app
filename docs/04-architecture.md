@@ -150,8 +150,12 @@ backend/
 │   │   └── v1/                 # роутеры auth, tasks, health
 │   └── web.py                  # раздача собранного фронтенда и SPA-fallback
 └── tests/
-    ├── unit/                   # сервисы с поддельными репозиториями
-    └── api/                    # httpx.AsyncClient против приложения и PostgreSQL
+    ├── unit/                   # настройки и безопасность без БД
+    ├── services/               # сервисы с поддельными репозиториями
+    ├── repositories/           # запросы к настоящему PostgreSQL
+    ├── db/                     # схема после миграций
+    ├── api/                    # httpx.AsyncClient против приложения и PostgreSQL
+    └── fakes/                  # хранилище задач в памяти для тестов сервисов
 ```
 
 **Правила слоёв.**
@@ -178,12 +182,15 @@ backend/
 frontend/src/
 ├── api/            # client.ts (fetch, разбор ошибок), auth.ts, tasks.ts, types.ts
 ├── features/
-│   ├── auth/       # AuthProvider, LoginPage, RegisterPage, RequireAuth
-│   └── tasks/      # TasksPage, NewTaskForm, TaskList, TaskItem, TaskFilters,
-│                   # TasksFooter, хуки useTasks / useTaskMutations
-├── components/     # кнопки, поля, чекбокс, пустое состояние
-├── lib/            # plural.ts (склонение), filter.ts
-└── styles/         # CSS-переменные, сброс стилей
+│   ├── auth/       # session.ts (хуки сессии), RequireAuth и GuestOnly,
+│   │               # AuthForm, LoginPage, RegisterPage
+│   └── tasks/      # queries.ts (useTasks, useTaskMutations), filters.ts,
+│                   # counter.ts, order.ts, TasksPage, NewTaskForm, TaskList,
+│                   # TaskItem, TasksToolbar
+├── components/     # AppLayout (шапка и выход), FullPageMessage
+├── lib/            # queryClient.ts, plural.ts (склонение)
+├── styles/         # tokens.css (переменные и тёмная тема), global.css
+└── test/           # фальшивый API, бэкенд задач в памяти, renderApp
 ```
 
 - Компоненты не вызывают `fetch`, только хуки поверх модуля `api/` (TR-11).
