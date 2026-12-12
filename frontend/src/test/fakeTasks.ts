@@ -5,7 +5,7 @@ import type { FakeRequest } from './fakeApi'
 export const testUser = { id: 1, email: 'artem@example.com', created_at: '2026-12-12T13:00:00Z' }
 
 /** Бэкенд задач в памяти: ведёт себя как настоящий API одного пользователя. */
-export function createTasksBackend(initialTitles: string[] = []) {
+export function createTasksBackend(initialTitles: string[] = [], completedTitles: string[] = []) {
   let nextId = 1
   const tasks: Task[] = []
 
@@ -24,6 +24,7 @@ export function createTasksBackend(initialTitles: string[] = []) {
   }
 
   initialTitles.forEach(add)
+  for (const title of completedTitles) add(title).is_completed = true
 
   function find(path: string): Task | undefined {
     const id = Number(path.split('/').at(-1))
@@ -38,6 +39,11 @@ export function createTasksBackend(initialTitles: string[] = []) {
     'POST /tasks': (request) => {
       const { title } = request.body as { title: string }
       return json(201, add(title.trim()))
+    },
+    'DELETE /tasks/completed': () => {
+      const completed = tasks.filter((task) => task.is_completed)
+      for (const task of completed) tasks.splice(tasks.indexOf(task), 1)
+      return json(200, { deleted_count: completed.length })
     },
   }
 

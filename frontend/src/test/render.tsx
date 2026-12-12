@@ -6,10 +6,15 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { App } from '../App'
 import { createQueryClient } from '../lib/queryClient'
 
-/** Показывает текущий путь, чтобы тесты проверяли переходы. */
+/** Показывает текущий путь и параметры, чтобы тесты проверяли переходы. */
 function LocationProbe() {
   const location = useLocation()
-  return <output data-testid="location">{location.pathname}</output>
+  return (
+    <>
+      <output data-testid="location">{location.pathname}</output>
+      <output data-testid="search">{location.search}</output>
+    </>
+  )
 }
 
 /** Отрисовать всё приложение с чистым кэшем на заданном адресе. */
