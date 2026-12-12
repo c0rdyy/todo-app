@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,6 +40,9 @@ class Settings(BaseSettings):
         jwt_algorithm: Алгоритм подписи JWT.
         jwt_ttl_days: Срок жизни сессии в днях.
         cookie_secure: Ставить ли cookie флаг ``Secure`` (только HTTPS).
+        static_dir: Каталог со сборкой фронтенда. Если задан, приложение
+            отдаёт и страницы сайта. Локально фронтенд обычно запускают
+            через Vite, и тогда параметр не нужен.
     """
 
     model_config = SettingsConfigDict(
@@ -56,6 +60,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_ttl_days: int = 7
     cookie_secure: bool = False
+    static_dir: Path | None = None
 
     @field_validator("database_url")
     @classmethod

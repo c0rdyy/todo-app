@@ -14,6 +14,7 @@ from todo_api.api.router import api_router
 from todo_api.core.config import Settings, get_settings
 from todo_api.core.security import PasswordHasher
 from todo_api.db.session import create_engine, create_session_factory
+from todo_api.web import mount_frontend
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -53,4 +54,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.password_hasher = PasswordHasher()
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)
+    if settings.static_dir is not None:
+        mount_frontend(app, settings.static_dir, settings.api_prefix)
     return app
