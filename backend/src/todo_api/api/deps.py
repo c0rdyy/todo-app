@@ -15,8 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from todo_api.core.config import Settings
 from todo_api.core.security import AUTH_COOKIE_NAME, PasswordHasher, TokenManager
 from todo_api.models import User
+from todo_api.repositories.task import TaskRepository
 from todo_api.repositories.user import UserRepository
 from todo_api.services.auth import AuthService
+from todo_api.services.task import TaskService
 
 # Схема безопасности для OpenAPI. auto_error=False: отсутствие cookie
 # обрабатывает сервис, чтобы ответ был в едином формате ошибок.
@@ -130,3 +132,18 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def get_task_service(session: SessionDep) -> TaskService:
+    """Собрать сервис задач для текущего запроса.
+
+    Args:
+        session: Сессия базы данных.
+
+    Returns:
+        Сервис задач.
+    """
+    return TaskService(session, TaskRepository(session))
+
+
+TaskServiceDep = Annotated[TaskService, Depends(get_task_service)]
